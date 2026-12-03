@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Song Mashupper · Music analysis</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+  <main class="shell">
+    <header>
+      <p class="eyebrow">MUSIC INFORMATION RETRIEVAL · EXPERIMENT 01</p>
+      <h1>Two songs.<br><span>One set of questions.</span></h1>
+      <p class="intro">Compare tempo, key, and loudness as a first step toward exploring musical compatibility.</p>
+    </header>
+
+    <form id="upload-form">
+      <section class="tracks" aria-label="Choose two songs">
+        <label class="upload-card" for="song-a">
+          <span class="track-label">01 / SONG A</span><strong id="name-a">Choose a track</strong>
+          <span class="hint">MP3, WAV, or FLAC · up to 50 MB</span>
+          <input id="song-a" name="song_a" type="file" accept="audio/mpeg,audio/wav,audio/flac,.mp3,.wav,.flac" required>
+        </label>
+        <label class="upload-card" for="song-b">
+          <span class="track-label">02 / SONG B</span><strong id="name-b">Choose a track</strong>
+          <span class="hint">MP3, WAV, or FLAC · up to 50 MB</span>
+          <input id="song-b" name="song_b" type="file" accept="audio/mpeg,audio/wav,audio/flac,.mp3,.wav,.flac" required>
+        </label>
+      </section>
+      <section id="segment-selection" class="segment-selection" hidden aria-label="Select song segments before analysis">
+        <div class="results-heading"><div><p class="eyebrow">SELECT FIRST</p><h2>Choose excerpts</h2></div><p>Choose one start point from each song. The excerpt runs for up to 30 seconds or to the song’s end. Analysis, beat selection, and the mashup will use only these two excerpts.</p></div>
+        <div class="segment-inputs">
+          {% for key, title in [('a', 'Song A'), ('b', 'Song B')] %}
+          <article class="segment-card">
+            <h3>{{ title }} · <span id="segment-file-name-{{ key }}">Choose a file</span></h3>
+            <audio id="segment-player-{{ key }}" controls preload="metadata" aria-label="Preview {{ title }}"></audio>
+            <div class="segment-range">
+              <label>Start (sec)<input id="segment-start-{{ key }}" type="number" min="0" step="0.01" value="0"></label>
+              <button class="small-button quiet-button" id="mark-start-{{ key }}" type="button">Set to playhead</button>
+            </div>
+            <button class="small-button add-segment-button" id="add-segment-{{ key }}" type="button">Use excerpt (up to 30 sec)</button>
+            <p id="segment-list-{{ key }}" class="hint">No excerpt selected.</p>
+          </article>
+          {% endfor %}
+        </div>
+        <p id="segment-status" class="status" role="status" aria-live="polite">Choose both songs, add corresponding passages in the same order, then analyze.</p>
+      </section>
+      <button id="analyze-button" type="submit" disabled>Analyze selected excerpts <span aria-hidden="true">↗</span></button>
+      <p id="status" class="status" role="status" aria-live="polite"></p>
+    </form>
+
+    <section id="results" class="results" hidden aria-label="Track analysis">
+      <div class="results-heading"><div><p class="eyebrow">SELECTED EXCERPTS, IN NUMBERS</p><h2>Excerpt comparison</h2></div><p>Only the chosen excerpts are analyzed.</p></div>
+      <div class="result-grid">
+        <article class="result-card" id="result-a"></article>
+        <article class="result-card" id="result-b"></article>
+      </div>
+      <p class="caveat">Tempo can be heard at half or double speed. Key estimates can be uncertain, especially for short or percussive clips. Musical compatibility depends on more than these measurements.</p>
+    </section>
+
+    <section id="mashup-section" class="mashup-section" hidden aria-label="Mashup generator">
+      <div class="results-heading"><div><p class="eyebrow">EXPERIMENT 02 · SIMULTANEOUS MIX</p><h2>Make a mashup</h2></div><p>Both tracks are tempo matched and mixed together.</p></div>
+      <form id="mashup-form">
+        <div class="mashup-inputs">
+          <label class="control-card" for="bpm-a">
+            <span class="track-label">SONG A · <span id="mashup-name-a">—</span></span>
+            <span class="hint">Detected: <span id="detected-a">Not detected</span></span>
+            <span class="field-label">Beat interpretation</span>
+            <select id="interpretation-a" name="interpretation_a">
+              <option value="detected">Detected pulse</option>
+              <option value="half">Half-time</option>
+              <option value="double">Double-time</option>
+              <option value="custom">Manual BPM</option>
+            </select>
+            <span class="field-label">Use this BPM</span>
+            <input id="bpm-a" name="bpm_a" type="number" min="30" max="300" step="0.1" required>
+            <span class="field-label">Detected key <span id="detected-key-a" class="key-detection">Uncertain</span></span>
+            <span class="field-label">Song A key (change if needed)</span>
+            <select id="source-key-a" name="source_key_a" aria-label="Song A source key">
+              <option value="">Unknown · leave unchanged</option>
+            </select>
+          </label>
+          <label class="control-card" for="bpm-b">
+            <span class="track-label">SONG B · <span id="mashup-name-b">—</span></span>
+            <span class="hint">Detected: <span id="detected-b">Not detected</span></span>
+            <span class="field-label">Beat interpretation</span>
+            <select id="interpretation-b" name="interpretation_b">
+              <option value="detected">Detected pulse</option>
+              <option value="half">Half-time</option>
+              <option value="double">Double-time</option>
+              <option value="custom">Manual BPM</option>
+            </select>
+            <span class="field-label">Use this BPM</span>
+            <input id="bpm-b" name="bpm_b" type="number" min="30" max="300" step="0.1" required>
+            <span class="field-label">Detected key <span id="detected-key-b" class="key-detection">Uncertain</span></span>
+            <span class="field-label">Song B key (change if needed)</span>
+            <select id="source-key-b" name="source_key_b" aria-label="Song B source key">
+              <option value="">Unknown · leave unchanged</option>
+            </select>
+          </label>
+        </div>
+        <div class="alignment-cards">
+          <article class="alignment-card">
+            <h3>Song A beat timeline</h3>
+            <p class="hint">Play Song A above. Click a detected beat to seek and set the downbeat.</p>
+            <canvas id="grid-a" class="beat-timeline" width="900" height="96" role="img" aria-label="Interactive Song A beat timeline"></canvas>
+            <label class="timeline-zoom" for="zoom-a">
+              <span>Zoom <output id="zoom-value-a">32×</output></span>
+              <input id="zoom-a" type="range" min="1" max="64" step="1" value="32" aria-label="Song A timeline zoom">
+              <span class="hint">Centers on playback</span>
+            </label>
+            <p id="grid-summary-a" class="hint">Analyze the selected excerpts to display their detected beats.</p>
+            <div class="timeline-actions">
+              <button class="small-button quiet-button" id="clear-downbeat-a" type="button">Clear downbeat</button>
+            </div>
+            <label class="compact-field" for="phrase-length-a">Phrase length
+              <select id="phrase-length-a" name="phrase_beats_a">
+                <option value="32">Half-time · 8 bars</option>
+                <option value="16" selected>Normal · 4 bars</option>
+                <option value="8">Double-time · 2 bars</option>
+              </select>
+            </label>
+            <p class="hint compact-hint">Changes phrase boundaries only; it does not change BPM.</p>
+            <input id="manual-downbeat-a" name="manual_downbeat_a" type="hidden">
+          </article>
+          <article class="alignment-card">
+            <h3>Song B beat timeline</h3>
+            <p class="hint">Play Song B above. Click a detected beat to seek and set the downbeat.</p>
+            <canvas id="grid-b" class="beat-timeline" width="900" height="96" role="img" aria-label="Interactive Song B beat timeline"></canvas>
+            <label class="timeline-zoom" for="zoom-b">
+              <span>Zoom <output id="zoom-value-b">32×</output></span>
+              <input id="zoom-b" type="range" min="1" max="64" step="1" value="32" aria-label="Song B timeline zoom">
+              <span class="hint">Centers on playback</span>
+            </label>
+            <p id="grid-summary-b" class="hint">Analyze the selected excerpts to display their detected beats.</p>
+            <div class="timeline-actions">
+              <button class="small-button quiet-button" id="clear-downbeat-b" type="button">Clear downbeat</button>
+            </div>
+            <label class="compact-field" for="phrase-length-b">Phrase length
+              <select id="phrase-length-b" name="phrase_beats_b">
+                <option value="32">Half-time · 8 bars</option>
+                <option value="16" selected>Normal · 4 bars</option>
+                <option value="8">Double-time · 2 bars</option>
+              </select>
+            </label>
+            <p class="hint compact-hint">Changes phrase boundaries only; it does not change BPM.</p>
+            <input id="manual-downbeat-b" name="manual_downbeat_b" type="hidden">
+          </article>
+        </div>
+        <p class="grid-legend"><span class="legend-segment"></span>Selected segment <span class="legend-beat"></span>Detected beat <span class="legend-downbeat"></span>Downbeat / measure <span class="legend-phrase"></span>Phrase boundary <span class="legend-playhead"></span>Playback</p>
+        <button id="preview-alignment" class="secondary-button" type="button">Update phrase preview</button>
+        <p id="alignment-status" class="status" role="status" aria-live="polite"></p>
+        <div class="mix-controls">
+          <label class="control-card target-control" for="target-bpm">
+            <span class="field-label">Target BPM</span>
+            <input id="target-bpm" name="target_bpm" type="number" min="30" max="300" step="0.1" required>
+            <span class="hint">Both tracks will be stretched toward this tempo.</span>
+          </label>
+          <label class="control-card key-control" for="target-key">
+            <span class="field-label">Final mashup key (root)</span>
+            <select id="target-key" name="target_key">
+              <option value="C">C</option><option value="C♯">C♯</option><option value="D">D</option>
+              <option value="D♯">D♯</option><option value="E">E</option><option value="F">F</option>
+              <option value="F♯">F♯</option><option value="G">G</option><option value="G♯">G♯</option>
+              <option value="A">A</option><option value="A♯">A♯</option><option value="B">B</option>
+            </select>
+            <span class="hint">Sets the tonic. Each song’s major/minor mode is preserved.</span>
+          </label>
+          <label class="control-card volume-control" for="volume-a">
+            <span class="field-label">Song A volume <output id="volume-a-value">75%</output></span>
+            <input id="volume-a" name="volume_a" type="range" min="0" max="1.5" step="0.05" value="0.75">
+          </label>
+          <label class="control-card volume-control" for="volume-b">
+            <span class="field-label">Song B volume <output id="volume-b-value">75%</output></span>
+            <input id="volume-b" name="volume_b" type="range" min="0" max="1.5" step="0.05" value="0.75">
+          </label>
+        </div>
+        <button id="generate-button" type="submit">Generate mashup <span aria-hidden="true">↗</span></button>
+        <p id="mashup-status" class="status" role="status" aria-live="polite"></p>
+      </form>
+      <div id="mashup-output" class="mashup-output" hidden>
+        <div class="output-title"><h3>Your simultaneous mix</h3><span id="mashup-meta" class="hint"></span></div>
+        <p id="mashup-alignment-report" class="hint"></p>
+        <audio id="mashup-player" controls preload="metadata" aria-label="Generated mashup"></audio>
+        <a id="download-mashup" class="download-button" download="mashup.wav">Download WAV <span aria-hidden="true">↓</span></a>
+      </div>
+      <p class="caveat">BPM and starting-beat alignment do not guarantee musical compatibility. Pitch shifting moves each known song to the selected tonic but preserves its major/minor mode. Beat detection and 4/4 assumptions can still be wrong.</p>
+    </section>
+    <footer>AN EXPERIMENT IN COMPUTATIONAL MUSIC · TEMPO-MATCHED SIMULTANEOUS MIXING</footer>
+  </main>
+  <script src="{{ url_for('static', filename='js/main.js') }}" defer></script>
+</body>
+</html>
