@@ -3,7 +3,7 @@ import { processOffline } from 'https://esm.sh/@soundtouchjs/audio-worklet@2.1.1
 
 const SAMPLE_RATE = 44100;
 const MAX_EXCERPT = 30;
-const PROCESSOR_URL = 'https://cdn.jsdelivr.net/npm/@soundtouchjs/audio-worklet@2.1.1/dist/soundtouch-processor.js';
+const PROCESSOR_URL = new URL('./soundtouch-processor.js', import.meta.url).href;
 const notes = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'];
 const noteAliases = { 'C#': 'C♯', Db: 'C♯', 'D#': 'D♯', Eb: 'D♯', 'F#': 'F♯', Gb: 'F♯', 'G#': 'G♯', Ab: 'G♯', 'A#': 'A♯', Bb: 'A♯' };
 const tracks = { a: null, b: null };

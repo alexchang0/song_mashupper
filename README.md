@@ -26,10 +26,10 @@ In repository **Settings → Pages**, choose **Deploy from a branch**, select `g
 ## Browser packages and notices
 
 - [Essentia.js 0.1.3](https://github.com/MTG/essentia.js) supplies key, tempo, and beat estimates through WebAssembly. It is licensed under AGPL-3.0. This repository contains the app source; review that license's obligations before distributing or hosting a modified version.
-- [SoundTouchJS AudioWorklet 2.1.1](https://github.com/cutterbl/SoundTouchJS) supplies offline pitch-preserving tempo changes and semitone shifts. It is licensed under MPL-2.0.
+- [SoundTouchJS AudioWorklet 2.1.1](https://github.com/cutterbl/SoundTouchJS) supplies offline pitch-preserving tempo changes and semitone shifts. Its processor is included in this branch as `soundtouch-processor.js`; the package notice and MPL-2.0 terms are in `LICENSE.soundtouchjs`.
 - The browser Web Audio API decodes audio and renders the excerpts; the app writes PCM WAV directly in JavaScript.
 
-Both packages are loaded from pinned CDN URLs so GitHub Pages can serve the app without a server-side build step. The first analysis can take longer while WebAssembly files load. Processing time and memory use vary by browser and device.
+Essentia.js is loaded from a pinned CDN URL; the SoundTouchJS processor is served by GitHub Pages from this branch. This avoids needing a server-side build step. The first analysis can take longer while WebAssembly files load. Processing time and memory use vary by browser and device.
 
 ## Limitations
 
