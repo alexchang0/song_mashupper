@@ -15,3 +15,9 @@ button:not(:disabled):hover{background:#83c5ff;transform:translateY(-1px)}
 .quiet:not(:disabled):hover{background:#202a33;border-color:var(--blue);color:var(--ink)}
 .excerpt-row input,.song-controls input,.song-controls select,.control input[type=number],.control select{border-radius:8px}
 .song-controls small{color:var(--muted);font-size:11px;line-height:1.4}
+.song-controls label{grid-template-rows:minmax(2.5em,auto) 38px minmax(2.7em,auto)}
+.song-controls .control-label{align-self:end;line-height:1.35}
+.song-controls input,.song-controls select{height:38px;margin:0;align-self:start}
+.song-controls label:last-of-type{grid-column:auto}
+.song-controls .clear-downbeat{grid-column:1/-1;justify-self:start}
+@media(max-width:600px){.song-controls label{grid-template-rows:auto 38px auto}.song-controls .clear-downbeat{grid-column:auto}}
