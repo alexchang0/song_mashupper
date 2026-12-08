@@ -14,3 +14,4 @@ button{border-radius:10px;transition:background-color .15s ease,transform .15s e
 button:not(:disabled):hover{background:#83c5ff;transform:translateY(-1px)}
 .quiet:not(:disabled):hover{background:#202a33;border-color:var(--blue);color:var(--ink)}
 .excerpt-row input,.song-controls input,.song-controls select,.control input[type=number],.control select{border-radius:8px}
+.song-controls small{color:var(--muted);font-size:11px;line-height:1.4}

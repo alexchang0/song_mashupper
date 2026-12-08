@@ -226,7 +226,7 @@ function renderAnalysis(key) {
   card.append(metrics);
   const controls = document.createElement('div');
   controls.className = 'song-controls';
-  controls.innerHTML = `<label>Use BPM <input id="bpm-${key}" type="number" min="30" max="300" step="0.1" value="${result.bpm ? result.bpm.toFixed(1) : 120}"></label><label>Song ${key.toUpperCase()} key <select id="source-key-${key}"></select></label><label>Phrase length <select id="phrase-${key}"><option value="8">2 bars · 8 beats</option><option value="16" selected>4 bars · 16 beats</option><option value="32">8 bars · 32 beats</option></select></label><button class="quiet clear-downbeat" data-track="${key}" type="button">Clear downbeat</button>`;
+  controls.innerHTML = `<label>Use BPM <input id="bpm-${key}" type="number" min="30" max="300" step="0.1" value="${result.bpm ? result.bpm.toFixed(1) : 120}"></label><label>Key for pitch processing (override estimate) <select id="source-key-${key}"></select><small>The estimated key remains shown above. This selection controls transposition.</small></label><label>Phrase length <select id="phrase-${key}"><option value="8">2 bars · 8 beats</option><option value="16" selected>4 bars · 16 beats</option><option value="32">8 bars · 32 beats</option></select></label><button class="quiet clear-downbeat" data-track="${key}" type="button">Clear downbeat</button>`;
   card.append(controls);
   const keySelect = controls.querySelector(`#source-key-${key}`);
   keySelect.add(new Option('Unknown · leave unchanged', ''));
