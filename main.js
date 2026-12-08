@@ -356,21 +356,50 @@ async function stretchTrackBars(key, phraseCount, phraseBeats, targetBpm, pitchS
   const firstBeat = 0;
   const barCount = phraseCount * (phraseBeats / 4);
   const targetBarDuration = 4 * 60 / targetBpm;
+  const contextSeconds = 0.25;
   const chunks = [];
   for (let bar = 0; bar < barCount; bar++) {
     const beatIndex = firstBeat + bar * 4;
     const start = beats[beatIndex];
     const end = beats[beatIndex + 4];
     if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) throw new Error(`Song ${key.toUpperCase()} does not have enough detected beats for a complete phrase.`);
-    const input = cropBuffer(track.excerpt, start, end);
+    // Include nearby audio so SoundTouch's WSOLA processor has material to
+    // initialize its analysis windows. Trim the lead-in and tail after render.
+    const contextStart = Math.max(0, start - contextSeconds);
+    const contextEnd = Math.min(track.excerpt.duration, end + contextSeconds);
+    const input = cropBuffer(track.excerpt, contextStart, contextEnd);
+    const preRoll = start - contextStart;
     const playbackRate = (end - start) / targetBarDuration;
     if (playbackRate < 0.5 || playbackRate > 2) throw new Error(`Song ${key.toUpperCase()} needs more than a 2× tempo change. Choose a closer target BPM.`);
     const rendered = await processOffline({ input, processorUrl: PROCESSOR_URL, playbackRate, pitchSemitones });
-    chunks.push(rendered);
+    chunks.push(trimRenderedBar(rendered, preRoll, playbackRate, targetBarDuration));
     mixStatus(`Rendering Song ${key.toUpperCase()} · bar ${bar + 1} of ${barCount}…`);
     await new Promise((resolve) => setTimeout(resolve, 0));
   }
   return chunks;
+}
+
+function trimRenderedBar(rendered, preRollSeconds, playbackRate, targetDuration) {
+  const frames = Math.round(targetDuration * rendered.sampleRate);
+  const first = Math.round((preRollSeconds / playbackRate) * rendered.sampleRate);
+  const trimmed = new AudioBuffer({
+    numberOfChannels: rendered.numberOfChannels,
+    length: frames,
+    sampleRate: rendered.sampleRate,
+  });
+  for (let channel = 0; channel < rendered.numberOfChannels; channel++) {
+    const source = rendered.getChannelData(channel);
+    const available = Math.max(0, Math.min(frames, source.length - first));
+    if (available > 0) trimmed.copyToChannel(source.subarray(first, first + available), channel);
+    // Context should normally leave enough rendered audio. If the processor
+    // returns a few frames short, extend the final value instead of inserting
+    // a brief run of silence at the end of this bar.
+    if (available > 0 && available < frames) {
+      const destination = trimmed.getChannelData(channel);
+      destination.fill(source[first + available - 1], available);
+    }
+  }
+  return trimmed;
 }
 
 function cropBuffer(source, startSeconds, endSeconds) {
@@ -391,14 +420,6 @@ function chunksToChannels(chunks, channels, totalFrames, framesPerChunk) {
       const sourceChannel = chunk.getChannelData(Math.min(ch, chunk.numberOfChannels - 1));
       const count = Math.min(sourceChannel.length, framesPerChunk, totalFrames - offset);
       if (count > 0) output[ch].set(sourceChannel.subarray(0, count), offset);
-      if (index > 0 && count > 0) {
-        const fade = Math.min(Math.round(0.002 * SAMPLE_RATE), offset, count);
-        for (let frame = 0; frame < fade; frame++) {
-          const amount = frame / Math.max(1, fade - 1);
-          output[ch][offset - fade + frame] *= 1 - amount;
-          output[ch][offset + frame] *= amount;
-        }
-      }
     }
   }
   return output;
