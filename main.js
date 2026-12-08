@@ -226,7 +226,7 @@ function renderAnalysis(key) {
   card.append(metrics);
   const controls = document.createElement('div');
   controls.className = 'song-controls';
-  controls.innerHTML = `<label>Use BPM <input id="bpm-${key}" type="number" min="30" max="300" step="0.1" value="${result.bpm ? result.bpm.toFixed(1) : 120}"></label><label>Key for pitch processing (override estimate) <select id="source-key-${key}"></select><small>The estimated key remains shown above. This selection controls transposition.</small></label><label>Phrase length <select id="phrase-${key}"><option value="8">2 bars · 8 beats</option><option value="16" selected>4 bars · 16 beats</option><option value="32">8 bars · 32 beats</option></select></label><button class="quiet clear-downbeat" data-track="${key}" type="button">Clear downbeat</button>`;
+  controls.innerHTML = `<label>Tempo interpretation <select id="tempo-mode-${key}"><option value="detected">Detected</option><option value="half">Half-time</option><option value="double">Double-time</option><option value="custom">Manual BPM</option></select><small>Half/double changes the beat grid and source BPM.</small></label><label>Source BPM <input id="bpm-${key}" type="number" min="30" max="300" step="0.1" value="${result.bpm ? result.bpm.toFixed(1) : 120}"></label><label>Key for pitch processing (override estimate) <select id="source-key-${key}"></select><small>The estimated key remains shown above. This selection controls transposition.</small></label><label>Phrase length <select id="phrase-${key}"><option value="8">2 bars · 8 beats</option><option value="16" selected>4 bars · 16 beats</option><option value="32">8 bars · 32 beats</option></select><small>Changes phrase boundaries only, not BPM.</small></label><button class="quiet clear-downbeat" data-track="${key}" type="button">Clear downbeat</button>`;
   card.append(controls);
   const keySelect = controls.querySelector(`#source-key-${key}`);
   keySelect.add(new Option('Unknown · leave unchanged', ''));
@@ -257,7 +257,21 @@ function renderAnalysis(key) {
     drawTimeline(key);
   });
   controls.querySelector('.clear-downbeat').addEventListener('click', () => { track.downbeatIndex = null; drawTimeline(key); });
-  for (const input of controls.querySelectorAll('input,select')) input.addEventListener('input', () => updateMixDefault());
+  const tempoMode = controls.querySelector(`#tempo-mode-${key}`);
+  const bpmInput = controls.querySelector(`#bpm-${key}`);
+  tempoMode.addEventListener('change', () => {
+    const factor = { detected: 1, half: 0.5, double: 2, custom: null }[tempoMode.value];
+    if (factor !== null && result.bpm) bpmInput.value = (result.bpm * factor).toFixed(1);
+    updateMixDefault();
+  });
+  bpmInput.addEventListener('input', () => {
+    tempoMode.value = 'custom';
+    updateMixDefault();
+  });
+  controls.querySelector(`#phrase-${key}`).addEventListener('change', () => {
+    drawTimeline('a');
+    drawTimeline('b');
+  });
   drawTimeline(key);
 }
 
@@ -270,7 +284,9 @@ function drawTimeline(key) {
   const height = canvas.height;
   const duration = track.excerpt.duration;
   const selectedIndex = track.downbeatIndex;
-  const phraseBeats = Number($(`#phrase-${key}`)?.value || 16);
+  const phraseA = Number($('#phrase-a')?.value || 16);
+  const phraseB = Number($('#phrase-b')?.value || 16);
+  const phraseBeats = Math.max(phraseA, phraseB);
   const grid = selectedBeatGrid(key);
   const anchorTime = selectedIndex === null ? grid.beats[0] : track.analysis.beats[selectedIndex];
   const audio = $(`#clip-player-${key}`);
@@ -297,8 +313,8 @@ function drawTimeline(key) {
   }
   const summary = $(`#summary-${key}`);
   summary.textContent = selectedIndex === null
-    ? `No manual downbeat selected; generation uses the first beat in the selected BPM interpretation (${anchorTime?.toFixed(2) ?? '—'} sec) as its start.`
-    : `Downbeat selected at ${anchorTime.toFixed(2)} sec · measure markers every 4 interpreted beats · phrase markers every ${phraseBeats} beats.`;
+    ? `No manual downbeat selected; generation starts at the first interpreted beat (${anchorTime?.toFixed(2) ?? '—'} sec). Shared phrase boundaries every ${phraseBeats} beats map to the same output times after stretching.`
+    : `Downbeat selected at ${anchorTime.toFixed(2)} sec · measures every 4 interpreted beats · shared phrase boundaries every ${phraseBeats} beats map to the same output times after stretching.`;
 }
 
 function selectedBeatGrid(key) {
@@ -325,6 +341,8 @@ function setupMixControls() {
   const likelyKey = a.key?.split(' ')[0] || b.key?.split(' ')[0] || 'C';
   $('#target-key').value = likelyKey;
   $('#output').hidden = true;
+  drawTimeline('a');
+  drawTimeline('b');
 }
 
 function updateMixDefault() {
